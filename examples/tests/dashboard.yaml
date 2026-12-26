@@ -1,0 +1,19 @@
+pages:
+- Tests
+layouts:
+  Tests:
+  - id: weather-now-light
+    x: 0
+    y: 0
+    w: 4
+    h: 1
+  - id: weather-days-light
+    x: 4
+    y: 0
+    w: 4
+    h: 1
+  - id: weather-solar-light
+    x: 8
+    y: 0
+    w: 4
+    h: 1

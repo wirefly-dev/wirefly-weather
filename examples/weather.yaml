@@ -1,0 +1,98 @@
+id: weather-example
+label: Weather
+nodes:
+- id: wx-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: About
+    text: 'The weather, and what solar panels should produce, on a **Weather** page.
+
+
+      Put `LATITUDE` and `LONGITUDE` in an **Env** node, and give your panels in **Solar forecast**.'
+- id: wx-hourly
+  type: inject
+  x: 0
+  y: 60
+  config:
+    name: every hour
+    repeat: cron
+    cron: 7 * * * *
+    once: true
+  wires:
+  - - wx-forecast
+    - wx-solar
+- id: wx-forecast
+  type: weather-forecast
+  x: 280
+  y: 0
+  config:
+    name: ''
+    latitude: ${LATITUDE}
+    longitude: ${LONGITUDE}
+    days: 5
+  wires:
+  - - wx-text
+- id: wx-text
+  type: ui-text
+  x: 560
+  y: 0
+  config:
+    name: ''
+    group: Weather
+    label: Next days
+    render: markdown
+    format: '**{{ payload.now.temperature }} °C**, {{ payload.now.sky }} · {{ ''no rain for 24 hours'' if next_rain
+      is none else rain ~ '' mm of rain from '' ~ next_rain[11:] }}
+
+
+      | | | Low | High | Rain |
+
+      |---|---|---|---|---|
+
+      {% for d in payload.days %}| {{ d.date[8:] }}/{{ d.date[5:7] }} | {{ d.sky }} | {{ d.low }}° | {{ d.high }}°
+      | {{ d.rain }} mm |
+
+      {% endfor %}
+
+      [Weather data by Open-Meteo.com](https://open-meteo.com/)'
+  wires: []
+- id: wx-solar
+  type: weather-solar
+  x: 280
+  y: 160
+  config:
+    name: ''
+    latitude: ${LATITUDE}
+    longitude: ${LONGITUDE}
+    peak: 3.0
+    tilt: 30.0
+    direction: 180.0
+    losses: 14.0
+    days: 5
+  wires:
+  - - wx-kwh
+    - wx-left
+- id: wx-kwh
+  type: ui-chart
+  x: 560
+  y: 120
+  config:
+    name: ''
+    group: Weather
+    label: Expected production
+    kind: bars
+    unit: kWh
+  wires: []
+- id: wx-left
+  type: ui-text
+  x: 560
+  y: 220
+  config:
+    name: ''
+    group: Weather
+    label: Today
+    render: markdown
+    format: '{{ left }} kWh still to come of {{ today }} · [Open-Meteo.com](https://open-meteo.com/)'
+  wires: []

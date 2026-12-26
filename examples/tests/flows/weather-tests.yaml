@@ -1,0 +1,114 @@
+id: weather-tests
+label: Weather tests
+nodes:
+- id: weather-about
+  type: comment
+  x: 0
+  y: -180
+  config:
+    name: About
+    text: 'Run them from the Tests tab, or click the Inject. Nothing to set: they ask Open-Meteo for Paris, in 2
+      calls.'
+- id: weather-go
+  type: inject
+  x: 0
+  y: 60
+  config:
+    name: run the tests
+    test: true
+  wires:
+  - - weather-forecast
+    - weather-solar
+- id: weather-forecast
+  type: weather-forecast
+  x: 260
+  y: 0
+  config:
+    name: ''
+    latitude: '48.85'
+    longitude: '2.35'
+    days: 3
+  wires:
+  - - weather-now-check
+    - weather-days-check
+- id: weather-now-check
+  type: assert
+  x: 560
+  y: -40
+  config:
+    name: Now
+    property: msg.payload.now.temperature
+    check: type is
+    expected: number
+    timeout: 30.0
+  wires:
+  - - weather-now-light
+- id: weather-now-light
+  type: ui-light
+  x: 820
+  y: -40
+  config:
+    name: Now
+    group: Tests
+    label: Now
+    property: ok
+  wires: []
+- id: weather-days-check
+  type: assert
+  x: 560
+  y: 60
+  config:
+    name: Days
+    property: msg.payload.days
+    check: type is
+    expected: array
+    timeout: 30.0
+  wires:
+  - - weather-days-light
+- id: weather-days-light
+  type: ui-light
+  x: 820
+  y: 60
+  config:
+    name: Days
+    group: Tests
+    label: Days
+    property: ok
+  wires: []
+- id: weather-solar
+  type: weather-solar
+  x: 260
+  y: 160
+  config:
+    name: ''
+    latitude: '48.85'
+    longitude: '2.35'
+    peak: 3.0
+    tilt: 30.0
+    direction: 180.0
+    losses: 14.0
+    days: 3
+  wires:
+  - - weather-solar-check
+- id: weather-solar-check
+  type: assert
+  x: 560
+  y: 160
+  config:
+    name: Solar
+    property: msg.tomorrow
+    check: '>'
+    expected: '0'
+    timeout: 30.0
+  wires:
+  - - weather-solar-light
+- id: weather-solar-light
+  type: ui-light
+  x: 820
+  y: 160
+  config:
+    name: Solar
+    group: Tests
+    label: Solar
+    property: ok
+  wires: []

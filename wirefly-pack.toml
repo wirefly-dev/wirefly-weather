@@ -1,0 +1,19 @@
+# What Wirefly reads to install this pack: see "Make a pack" in Wirefly's documentation.
+[pack]
+name = "weather"
+title = "Weather"
+version = "0.1.0"
+description = "The weather now, the next hours and days, and what your solar panels should produce (Open-Meteo, no key)"
+license = "MIT"
+authors = ["X99"]
+homepage = "https://github.com/wirefly-dev/wirefly-weather"
+wirefly = ">=0.19"
+
+[nodes]
+files = ["weather_nodes.py"]
+
+[examples]
+flows = ["examples/weather.yaml"]
+
+[tests]
+flows = "examples/tests"
