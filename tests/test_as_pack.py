@@ -13,7 +13,7 @@ from wirefly.registry import default_registry
 from wirefly.server import create_app
 
 REPO = Path(__file__).resolve().parent.parent
-TYPES = {"weather-forecast", "weather-solar"}
+TYPES = {"weather-forecast", "weather-solar", "weather-now"}
 
 pytestmark = [
     pytest.mark.network,
@@ -55,13 +55,20 @@ def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
                 "platform",
                 "links",
                 "nodes",
+                "widgets",
                 "examples",
                 "tests",
             } <= set(states)
             assert client.post("/api/palette/install/git", json={"token": p["token"]}).status_code == 200
             types = {t["type"]: t for t in client.get("/api/node-types").json()}
             assert TYPES <= set(types)
-            assert all(types[t]["category"] == "weather" for t in TYPES)
+            assert {t: types[t]["category"] for t in TYPES} == {
+                "weather-forecast": "weather",
+                "weather-solar": "weather",
+                "weather-now": "dashboard",
+            }
+            assert types["weather-now"]["widget"] == "html:weather/now"
+            assert client.get("/api/html-widgets/weather/now").status_code == 200
             assert all(types[t]["source"] == "pack" for t in TYPES)
     finally:
         sys.path[:] = before

@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 from wirefly.node import Field, Msg, Node, SendFn
+from wirefly.nodes.dashboard import page_field
 
 URL = "https://api.open-meteo.com/v1/forecast"
 HEADERS = {"User-Agent": "github.com/wirefly-dev/wirefly-weather", "Accept": "application/json"}
@@ -346,4 +347,47 @@ class WeatherSolar(WeatherNode):
         }
 
 
-NODES = [WeatherForecast, WeatherSolar]
+class WeatherNow(Node):
+    """The weather now, on the dashboard: an icon, the temperature, the wind, the rain to come and the sun's hours.
+
+    Wire it after a **Weather forecast** node: it asks for nothing itself.
+
+    ### Inputs
+    - The message of a **Weather forecast** node.
+
+    ### Configuration
+    - **Dashboard page** — the page where the card appears. Default `Home`.
+    - **Label** — the title of the card.
+
+    ### Details
+    - At night, a moon takes the place of the sun.
+    - The card is as fresh as the last message: ask for the forecast every hour or so.
+    - The card names Open-Meteo, but a widget cannot hold a link: keep one on the page, as the example does.
+    - A message without a forecast is an error, for a Catch node, and the card keeps what it shows.
+    """
+
+    type = "weather-now"
+    label = "Weather now"
+    category = "dashboard"
+    icon = "cloud-sun"
+    widget = "html:weather/now"
+    outputs = 0
+
+    class Config(Node.Config):
+        group: str = page_field()
+        label: str = Field(default="Weather", title="Label")
+
+    async def on_message(self, msg: Msg, send: SendFn) -> None:
+        try:
+            now, today = msg["payload"]["now"], msg["payload"]["days"][0]
+            shown = {k: now[k] for k in WeatherForecast.NOW} | {
+                k: today[k] for k in ("low", "high", "sunrise", "sunset")
+            }
+            shown |= {"sky": now["sky"], "rain_24h": msg.get("rain"), "next_rain": msg.get("next_rain")}
+        except (KeyError, TypeError, IndexError):
+            raise ValueError("wire a Weather forecast node to this one: the message has no forecast") from None
+        self.ui.set(shown)
+        self.status("green", f"{shown['temperature']} °C, {shown['sky']}")
+
+
+NODES = [WeatherForecast, WeatherSolar, WeatherNow]

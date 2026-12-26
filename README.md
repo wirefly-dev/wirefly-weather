@@ -27,8 +27,19 @@ Any message asks for the forecast. An answer is used again for 10 minutes; once 
 `payload` has `now`, `hours` (the next 24) and `days` (up to 14): the sky in words and as a WMO code, temperatures, rain
 and its probability, wind and gusts, sunrise and sunset.
 
+For day or night and the sun's times as a condition or a trigger, see the
+[Sun & calendar](https://github.com/wirefly-dev/wirefly-sun-calendar) pack: it computes them without a network.
+
 For a **Switch**, `msg.rain` is the rain expected in the next 24 hours (mm), and `msg.next_rain` the hour it starts, or
 `null`.
+
+### Weather now
+
+![The card, wired after the forecast, and its settings](docs/nodes/weather-now.png)
+
+A dashboard card, wired after **Weather forecast**: the sky as an icon (a moon at night), the temperature, the wind, the
+rain to come, sunrise and sunset. A widget cannot hold a link: keep one to Open-Meteo.com on the page, as the example
+does.
 
 ### Solar forecast
 
@@ -46,8 +57,8 @@ adjust **Losses**. For panels in two directions, use two nodes.
 
 ## Example flow
 
-`examples/weather.yaml` is a page with the next days, the expected production and what is left of today. Set `LATITUDE`
-and `LONGITUDE` first, and describe your panels in **Solar forecast**. Then place the three
+`examples/weather.yaml` is a page with the weather now, the next days, the expected production and what is left of today. Set `LATITUDE`
+and `LONGITUDE` first, and describe your panels in **Solar forecast**. Then place the four
 widgets on the **Weather** page, with **Edit layout**.
 
 ```bash
@@ -78,6 +89,7 @@ OPEN_METEO=1 uv run pytest tests/test_flows.py   # the test flows on the real se
 ```
 
 - `weather_nodes.py`: the nodes.
+- `widgets/now.html`: the card.
 - `examples/`: the example and the test flows.
 - `wirefly-pack.toml`: what Wirefly reads to install the pack.
 

@@ -82,7 +82,7 @@ async def ask(cls: type, **config: Any) -> tuple[dict[str, Any], NodeHarness]:
     return msg, h
 
 
-BOTH = pytest.mark.parametrize("cls", w.NODES)
+BOTH = pytest.mark.parametrize("cls", [w.WeatherForecast, w.WeatherSolar])
 
 
 async def test_the_forecast(fake) -> None:
@@ -252,3 +252,27 @@ async def test_a_comma_in_the_place(fake) -> None:
 def test_settings_out_of_range(cls, config) -> None:
     with pytest.raises(ValidationError):
         cls.Config.model_validate(config)
+
+
+async def test_the_widget_shows_the_forecast(fake) -> None:
+    msg, _ = await ask(w.WeatherForecast)
+    h = NodeHarness(w.WeatherNow, {})
+    await h.start()
+    await h.input(msg)
+    v = h.node.ui.value
+    assert (v["temperature"], v["sky"], v["code"], v["is_day"]) == (20.5, "light rain", 61, True)
+    assert (v["low"], v["high"], v["rain_24h"], v["next_rain"]) == (20.5, 20.5, 1.0, "2026-06-20T15:00")
+    assert {"sunrise", "sunset"} <= set(v) and h.sent == []
+    assert "20.5 °C, light rain" in h.status.values()
+
+
+@pytest.mark.parametrize("payload", [None, 3, "x", [], {}, {"now": {}, "days": []}, {"now": {"sky": 1}, "days": [{}]}])
+async def test_the_widget_refuses_something_else_and_keeps_its_card(fake, payload) -> None:
+    msg, _ = await ask(w.WeatherForecast)
+    h = NodeHarness(w.WeatherNow, {})
+    await h.start()
+    await h.input(msg)
+    before = h.node.ui.value
+    with pytest.raises(ValueError, match="wire a Weather forecast"):
+        await h.input({"payload": payload})
+    assert h.node.ui.value == before

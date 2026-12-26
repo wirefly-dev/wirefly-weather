@@ -1,0 +1,76 @@
+<div id="weather">
+  <div class="main">
+    <svg id="icon" viewBox="0 0 64 64" aria-hidden="true"></svg>
+    <div><div id="temp">–</div><div id="sky">no forecast yet</div></div>
+  </div>
+  <dl id="facts"></dl>
+  <div id="rain"></div>
+  <div id="source">Weather data by Open-Meteo.com</div>
+</div>
+
+<style>
+  body { margin: 0; color: var(--bn-text); font: 13px var(--bn-font); }
+  #weather { padding: 4px 12px 8px; }
+  .main { display: flex; align-items: center; gap: 14px; }
+  #icon { width: 72px; height: 72px; flex: none; }
+  #temp { font-size: 34px; font-weight: 600; line-height: 1.1; }
+  #sky::first-letter { text-transform: uppercase; }
+  #facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin: 12px 0 8px; }
+  dt { color: var(--bn-muted); font-size: 11px; }
+  dd { margin: 0; font-weight: 500; }
+  #source { color: var(--bn-muted); font-size: 11px; margin-top: 6px; }
+  .sun { fill: #f5b301; stroke: #f5b301; } .moon { fill: #8c9bd6; } .cloud { fill: #9aa7b8; }
+  .drop { stroke: #3b82f6; } .flake { fill: #7cc4f5; } .bolt { fill: #f5b301; } .mist { stroke: #9aa7b8; }
+  .line { stroke-width: 3; stroke-linecap: round; fill: none; }
+</style>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const RAYS = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path class="sun line" d="M32 8v6" transform="rotate(${a} 32 32)"/>`).join('');
+  const SUN = `<circle class="sun" cx="32" cy="32" r="12"/>${RAYS}`;
+  const MOON = '<path class="moon" d="M40 44A18 18 0 0 1 30 12a18 18 0 1 0 22 26a18 18 0 0 1-12 6z"/>';
+  const CLOUD = '<path class="cloud" d="M18 44a10 10 0 0 1 1-20a14 14 0 0 1 27 3a9 9 0 0 1 0 17z"/>';
+  const three = (draw) => [22, 32, 42].map(draw).join('');
+  const UNDER = {
+    rain: three((x) => `<path class="drop line" d="M${x} 50l-3 8"/>`),
+    snow: three((x) => `<circle class="flake" cx="${x}" cy="54" r="3"/>`),
+    storm: '<path class="bolt" d="M34 42l-9 12h6l-3 9l11-13h-7l4-8z"/>',
+    fog: '<path class="mist line" d="M16 51h32M22 58h24"/>',
+  };
+
+  function icon(code, day) {
+    const light = day ? SUN : MOON;
+    if (code <= 1) return light;
+    if (code === 2) return `<g transform="translate(20 -4) scale(.7)">${light}</g>${CLOUD}`;
+    if (code === 3) return CLOUD;
+    if (code <= 48) return CLOUD + UNDER.fog;
+    if (code >= 95) return CLOUD + UNDER.storm;
+    return CLOUD + ((code >= 71 && code <= 77) || code === 85 || code === 86 ? UNDER.snow : UNDER.rain);
+  }
+
+  const n = (v, unit) => (typeof v === 'number' ? `${v}${unit}` : '–');
+  const hour = (t) => (typeof t === 'string' ? t.slice(11, 16) : '–');
+  const FROM = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+  wirefly.onValue((v) => {
+    if (!v || typeof v !== 'object' || !('temperature' in v)) return;
+    $('icon').innerHTML = icon(v.code, v.is_day);
+    $('temp').textContent = n(v.temperature, ' °C');
+    $('sky').textContent = v.sky;
+    const from = typeof v.wind_from === 'number' ? ` ${FROM[Math.round(v.wind_from / 45) % 8]}` : '';
+    const facts = {
+      'Feels like': n(v.feels_like, ' °C'),
+      'Low / high': `${n(v.low, '°')} / ${n(v.high, '°')}`,
+      Humidity: n(v.humidity, ' %'),
+      Wind: n(v.wind, ' km/h') + from,
+      Sunrise: hour(v.sunrise),
+      Sunset: hour(v.sunset),
+    };
+    $('facts').replaceChildren(...Object.entries(facts).map(([k, text]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = k; dd.textContent = text; box.append(dt, dd);
+      return box;
+    }));
+    $('rain').textContent = v.next_rain ? `Rain from ${hour(v.next_rain)}: ${n(v.rain_24h, ' mm')} in 24 hours` : 'No rain in the next 24 hours';
+  });
+</script>

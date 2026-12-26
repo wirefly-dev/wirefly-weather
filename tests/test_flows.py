@@ -61,6 +61,7 @@ def test_the_example(project, fake, monkeypatch) -> None:  # noqa: F811
         text = nodes["wx-text"].ui.value
         assert text.startswith("**20.5 °C**, light rain · 1.0 mm of rain from 15:00")
         assert "| 20/06 | light rain | 20.5° | 20.5° | 20.5 mm |\n| 21/06 |" in text and "open-meteo.com" in text
+        assert nodes["wx-now"].ui.value["temperature"] == 20.5
         assert nodes["wx-left"].ui.value.startswith("3.9 kWh still to come of 10.3")
 
 

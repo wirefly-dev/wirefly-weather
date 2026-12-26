@@ -33,11 +33,20 @@ nodes:
     longitude: ${LONGITUDE}
     days: 5
   wires:
-  - - wx-text
+  - - wx-now
+    - wx-text
+- id: wx-now
+  type: weather-now
+  x: 560
+  y: -60
+  config:
+    name: ''
+    group: Weather
+    label: Now
 - id: wx-text
   type: ui-text
   x: 560
-  y: 0
+  y: 20
   config:
     name: ''
     group: Weather
